@@ -1,0 +1,13 @@
+# Old test page
+index - 01.html
+
+# Bluetooth logs and phone bug reports hold private data
+*.cfa
+*.cfa.last
+btsnoop_hci*
+bugreport*
+
+# System files
+Thumbs.db
+desktop.ini
+.DS_Store
