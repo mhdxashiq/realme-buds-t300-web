@@ -459,6 +459,11 @@ async function change(key, value, send = () => write[key](value)) {
 /* ---------- Connecting ---------- */
 let auto = true, attempt = null, trying = false;
 
+// Chrome on Android reads the paired devices once. Looking before it has permission leaves the
+// list empty until Chrome restarts, so there we wait until the earbuds have connected once.
+const android = /Android/.test(navigator.userAgent);
+function mayLook() { try { return !android || localStorage.getItem('connected') === '1'; } catch { return !android; } }
+
 // Opens a port and checks that the T300 answers. One attempt at a time.
 async function connect(port) {
   while (attempt) await attempt;
@@ -484,6 +489,7 @@ async function open(port) {
     return false;
   }
   link = next;
+  if (!demo) { try { localStorage.setItem('connected', '1'); } catch {} }
   $('startError').hidden = true;
   $('start').hidden = true;
   $('app').hidden = false;
@@ -504,7 +510,7 @@ async function load(from) {
 
 // Connects to earbuds the browser already has permission for
 async function autoConnect(rounds = 6) {
-  if (trying || !navigator.serial) return;
+  if (trying || !navigator.serial || !mayLook()) return;
   trying = true;
   try {
     for (let i = 0; i < rounds && auto && !link && !document.hidden; i++) {
@@ -544,8 +550,9 @@ async function choose(options) {
   let port;
   try { port = await navigator.serial.requestPort(options); }
   catch (e) {
-    $('allPorts').hidden = false;
+    $('allPorts').hidden = android;
     if (e.name !== 'NotFoundError') startError(e.message);
+    else if (android) startError('T300 not in the list? Allow “Nearby devices” for Chrome in the phone’s app settings, close Chrome completely, then try again.');
     return;
   }
   auto = false; // stop background tries, use the chosen device
@@ -556,7 +563,7 @@ async function choose(options) {
   if (!ok) startError(connect.error);
 }
 function busy(on) { $('connect').disabled = on; $('connect').textContent = on ? 'Connecting…' : 'Connect'; }
-function startError(text) { $('startError').textContent = text; $('startError').hidden = false; if (navigator.serial) $('allPorts').hidden = false; }
+function startError(text) { $('startError').textContent = text; $('startError').hidden = false; if (navigator.serial) $('allPorts').hidden = android; }
 function toast(text) {
   if ($('toast').matches(':popover-open')) $('toast').hidePopover();
   $('toast').showPopover(); // above an open sheet
@@ -678,7 +685,9 @@ function labelTheme() {
 }
 systemDark.addEventListener('change', labelTheme);
 labelTheme();
-$('connect').onclick = () => choose({ filters: [{ bluetoothServiceClassId: SPP }] });
+// Chrome on Android asks for its Bluetooth permission only when the allowed list is given too.
+// Without it, the device list just stays empty.
+$('connect').onclick = () => choose({ filters: [{ bluetoothServiceClassId: SPP }], allowedBluetoothServiceClassIds: [SPP] });
 $('allPorts').onclick = () => choose();
 $('disconnect').onclick = () => { auto = false; leave(); };
 $('demo').onclick = async () => { auto = false; while (attempt) await attempt; if (link) return; demo = true; connect(demoPort()); };
@@ -750,7 +759,7 @@ if (!navigator.serial) {
       ? 'iPhone and iPad browsers cannot control these earbuds. Change the settings in Chrome or Edge on a computer, then use the earbuds here.'
       : 'This browser cannot control the earbuds. Use Chrome or Edge.';
 } else {
-  navigator.serial.addEventListener('connect', () => autoConnect());
+  if (mayLook()) navigator.serial.addEventListener('connect', () => autoConnect());
   autoConnect();
 }
 </script>

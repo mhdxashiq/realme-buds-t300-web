@@ -26,7 +26,7 @@ No earbuds nearby? Click **View demo**.
 | Device | Works? |
 |---|---|
 | Windows, macOS, Linux | Yes, in Chrome or Edge. Developed on Windows; macOS and Linux are untested. |
-| Android | Untested. It needs a Chrome version with Web Serial over Bluetooth. |
+| Android | Needs Chrome 138 or newer, with **Nearby devices** allowed for Chrome. Not confirmed with the T300 yet. |
 | iPhone, iPad | No. Their browsers do not support Web Serial. |
 
 The settings are changed on the earbuds themselves, so you can set them on a computer and then use the earbuds with your phone.
